@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zorvyn Finance API</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface2: #18181f;
+      --border: #ffffff0f;
+      --border-bright: #ffffff1a;
+      --accent: #00e5a0;
+      --accent2: #7c6aff;
+      --accent3: #ff6b6b;
+      --accent4: #ffd166;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --get: #00e5a0;
+      --post: #7c6aff;
+      --patch: #ffd166;
+      --delete: #ff6b6b;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background grid ───────────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -200px; right: -200px;
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, #7c6aff18 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Layout ────────────────────────────────────────────── */
+    .page {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 60px 24px 100px;
+    }
+
+    /* ── Header ────────────────────────────────────────────── */
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 64px;
+      flex-wrap: wrap;
+    }
+
+    .logo-block { display: flex; flex-direction: column; gap: 8px; }
+
+    .logo-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.1s forwards;
+    }
+    .logo-tag::before {
+      content: '';
+      display: block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s ease infinite;
+    }
+
+    h1 {
+      font-size: clamp(36px, 6vw, 60px);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.2s forwards;
+    }
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 300;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.3s forwards;
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.4s forwards;
+    }
+
+    .version-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      padding: 4px 12px;
+      border-radius: 100px;
+      background: var(--surface2);
+      border: 1px solid var(--border-bright);
+      color: var(--muted);
+    }
+
+    .base-url {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      color: var(--accent);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      position: relative;
+    }
+    .base-url:hover { border-color: var(--accent); background: #00e5a010; }
+    .base-url .copy-hint {
+      position: absolute;
+      top: -28px; right: 0;
+      font-size: 10px;
+      color: var(--accent);
+      background: var(--surface2);
+      padding: 2px 8px;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+    .base-url:hover .copy-hint { opacity: 1; }
+
+    /* ── Step flow ─────────────────────────────────────────── */
+    .steps-section {
+      margin-bottom: 64px;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.5s forwards;
+    }
+
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 2px;
+    }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 20px 22px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, background 0.2s;
+      cursor: default;
+    }
+    .step:first-child { border-radius: 12px 0 0 12px; }
+    .step:last-child  { border-radius: 0 12px 12px 0; }
+    .step:hover { border-color: var(--border-bright); background: var(--surface2); }
+
+    .step::before {
+      content: attr(data-n);
+      position: absolute;
+      top: 16px; right: 18px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--border-bright);
+      line-height: 1;
+    }
+
+    .step-icon { font-size: 22px; margin-bottom: 12px; }
+    .step-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    .step-desc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── Role matrix ────────────────────────────────────────── */
+    .roles-section {
+      margin-bottom: 64px;
+      opacity: 0;
+      animation: fadeUp 0.5s ease 0.6s forwards;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .role-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .role-card:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+
+    .role-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .role-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .role-name { font-weight: 700; font-size: 15px; }
+    .role-email {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .role-pass {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .perm-list { display: flex; flex-direction: column; gap: 5px; }
+    .perm {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border-left: 2px solid;
+    }
+    .perm.yes { background: #00e5a010; border-color: var(--accent); color: #00e5a0cc; }
+    .perm.no  { background: #ff6b6b08; border-color: #ff6b6b40;    color: #ff6b6b60; text-decoration: line-through; }
+
+    /* ── API Sections ───────────────────────────────────────── */
+    .api-section {
+      margin-bottom: 48px;
+      opacity: 0;
+      animation: fadeUp 0.5s ease forwards;
+    }
+
+    .api-section-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .api-section-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .auth-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #ffd16620;
+      border: 1px solid #ffd16640;
+      color: var(--accent4);
+    }
+
+    .endpoint-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .endpoint {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0;
+      overflow: hidden;
+      transition: border-color 0.2s;
+      cursor: pointer;
+    }
+    .endpoint:hover { border-color: var(--border-bright); }
+
+    .endpoint-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+    }
+
+    .method {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 5px;
+      min-width: 54px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .method.GET    { background: #00e5a015; color: var(--get);    border: 1px solid #00e5a030; }
+    .method.POST   { background: #7c6aff15; color: var(--post);   border: 1px solid #7c6aff30; }
+    .method.PATCH  { background: #ffd16615; color: var(--patch);  border: 1px solid #ffd16630; }
+    .method.DELETE { background: #ff6b6b15; color: var(--delete); border: 1px solid #ff6b6b30; }
+
+    .endpoint-path {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+      flex: 1;
+    }
+
+    .endpoint-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-left: auto;
+      text-align: right;
+      max-width: 260px;
+    }
+
+    .access-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--surface2);
+      border: 1px solid var(--border-bright);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Expand body */
+    .endpoint-body {
+      display: none;
+      padding: 0 18px 16px;
+      border-top: 1px solid var(--border);
+    }
+    .endpoint.open .endpoint-body { display: block; }
+    .endpoint.open { border-color: var(--border-bright); }
+
+    .body-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 14px 0 8px;
+    }
+
+    pre {
+      background: #0d0d14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      color: #b0b0c8;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px; right: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border-bright);
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      padding: 3px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+
+    pre .key   { color: #7c6aff; }
+    pre .str   { color: #00e5a0; }
+    pre .num   { color: #ffd166; }
+    pre .bool  { color: #ff6b6b; }
+    pre .null  { color: var(--muted); }
+    pre .comment { color: #4a4a5a; font-style: italic; }
+
+    /* ── Query params table ─────────────────────────────────── */
+    .params-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+    }
+    .params-table th {
+      text-align: left;
+      padding: 6px 10px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 400;
+      letter-spacing: 0.08em;
+    }
+    .params-table td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: top;
+    }
+    .params-table tr:last-child td { border-bottom: none; }
+    .param-name { color: var(--accent2); }
+    .param-opt  { color: var(--muted); font-size: 10px; }
+
+    /* ── Footer ────────────────────────────────────────────── */
+    footer {
+      margin-top: 80px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0;
+      animation: fadeUp 0.5s ease 1s forwards;
+    }
+
+    /* ── Animations ─────────────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 8px var(--accent); }
+      50%       { opacity: 0.5; box-shadow: 0 0 2px var(--accent); }
+    }
+
+    @media (max-width: 700px) {
+      .role-grid { grid-template-columns: 1fr; }
+      .endpoint-desc { display: none; }
+      .step:first-child, .step:last-child { border-radius: 0; }
+      .steps { gap: 2px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Header ──────────────────────────────────────────────── -->
+  <header>
+    <div class="logo-block">
+      <span class="logo-tag">Finance Dashboard API</span>
+      <h1>Zorvyn <span>Finance</span></h1>
+      <p class="subtitle">REST API · Node.js · Express · SQLite · JWT Auth</p>
+    </div>
+    <div class="header-right">
+      <span class="version-pill">v1.0.0</span>
+      <div class="base-url" onclick="copyBase()">
+        <span class="copy-hint">click to copy</span>
+        http://localhost:3000/api
+      </div>
+      <a href="/health" style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent);text-decoration:none;opacity:0.7" target="_blank">
+        ↗ /health check
+      </a>
+    </div>
+  </header>
+
+  <!-- ── Quick Start Steps ────────────────────────────────────── -->
+  <div class="steps-section">
+    <p class="section-label">// Quick start — follow in order</p>
+    <div class="steps">
+      <div class="step" data-n="1">
+        <div class="step-icon">🌱</div>
+        <div class="step-title">Seed the DB</div>
+        <div class="step-desc">npm run seed<br/>Creates 3 users + 6 months of sample transactions</div>
+      </div>
+      <div class="step" data-n="2">
+        <div class="step-icon">🔑</div>
+        <div class="step-title">Login</div>
+        <div class="step-desc">POST /api/auth/login<br/>Get a JWT token for your role</div>
+      </div>
+      <div class="step" data-n="3">
+        <div class="step-icon">📋</div>
+        <div class="step-title">Browse Records</div>
+        <div class="step-desc">GET /api/transactions<br/>Use the token in Authorization header</div>
+      </div>
+      <div class="step" data-n="4">
+        <div class="step-icon">📊</div>
+        <div class="step-title">Dashboard</div>
+        <div class="step-desc">GET /api/dashboard/summary<br/>See totals, trends, insights</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Roles ────────────────────────────────────────────────── -->
+  <div class="roles-section">
+    <p class="section-label">// Seeded test credentials</p>
+    <div class="role-grid">
+      <div class="role-card">
+        <div class="role-header">
+          <div class="role-dot" style="background:#00e5a0;box-shadow:0 0 6px #00e5a0"></div>
+          <span class="role-name">Admin</span>
+        </div>
+        <div class="role-email">admin@zorvyn.com</div>
+        <div class="role-pass">password: password123</div>
+        <div class="perm-list">
+          <span class="perm yes">transaction:create / update / delete</span>
+          <span class="perm yes">transaction:read</span>
+          <span class="perm yes">dashboard:read + insights</span>
+          <span class="perm yes">user:create / update / delete</span>
+        </div>
+      </div>
+      <div class="role-card">
+        <div class="role-header">
+          <div class="role-dot" style="background:#7c6aff;box-shadow:0 0 6px #7c6aff"></div>
+          <span class="role-name">Analyst</span>
+        </div>
+        <div class="role-email">analyst@zorvyn.com</div>
+        <div class="role-pass">password: password123</div>
+        <div class="perm-list">
+          <span class="perm no">transaction:create / update / delete</span>
+          <span class="perm yes">transaction:read</span>
+          <span class="perm yes">dashboard:read + insights</span>
+          <span class="perm no">user management</span>
+        </div>
+      </div>
+      <div class="role-card">
+        <div class="role-header">
+          <div class="role-dot" style="background:#ffd166;box-shadow:0 0 6px #ffd166"></div>
+          <span class="role-name">Viewer</span>
+        </div>
+        <div class="role-email">viewer@zorvyn.com</div>
+        <div class="role-pass">password: password123</div>
+        <div class="perm-list">
+          <span class="perm no">transaction:create / update / delete</span>
+          <span class="perm yes">transaction:read</span>
+          <span class="perm yes">dashboard:read</span>
+          <span class="perm no">insights / trends / users</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── AUTH ─────────────────────────────────────────────────── -->
+  <div class="api-section" style="animation-delay:0.65s">
+    <div class="api-section-header">
+      <span class="api-section-title">Authentication</span>
+      <span class="auth-badge">public + protected</span>
+    </div>
+    <div class="endpoint-list">
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path">/api/auth/login</span>
+          <span class="endpoint-desc">Get JWT token</span>
+          <span class="access-badge">public</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Request Body</div>
+          <pre><button class="copy-btn" onclick="copyPre(event,this)">copy</button><span class="key">"email"</span>: <span class="str">"admin@zorvyn.com"</span>,
+<span class="key">"password"</span>: <span class="str">"password123"</span></pre>
+          <div class="body-label">Response 200</div>
+          <pre><span class="key">"token"</span>: <span class="str">"eyJhbGci..."</span>,
+<span class="key">"user"</span>: { <span class="key">"id"</span>: <span class="str">"uuid"</span>, <span class="key">"name"</span>: <span class="str">"Alice Admin"</span>, <span class="key">"role"</span>: <span class="str">"admin"</span> }</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path">/api/auth/register</span>
+          <span class="endpoint-desc">Register new viewer</span>
+          <span class="access-badge">public</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Request Body</div>
+          <pre><button class="copy-btn" onclick="copyPre(event,this)">copy</button><span class="key">"name"</span>: <span class="str">"Jane Doe"</span>,
+<span class="key">"email"</span>: <span class="str">"jane@example.com"</span>,
+<span class="key">"password"</span>: <span class="str">"secure123"</span>  <span class="comment">// min 8 chars, 1 number</span></pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/auth/me</span>
+          <span class="endpoint-desc">Current user profile</span>
+          <span class="access-badge">🔒 any role</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Header Required</div>
+          <pre><span class="key">Authorization</span>: <span class="str">Bearer &lt;your_token&gt;</span></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── TRANSACTIONS ──────────────────────────────────────────── -->
+  <div class="api-section" style="animation-delay:0.75s">
+    <div class="api-section-header">
+      <span class="api-section-title">Transactions</span>
+      <span class="auth-badge">🔒 JWT required</span>
+    </div>
+    <div class="endpoint-list">
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/transactions</span>
+          <span class="endpoint-desc">List with filters + pagination</span>
+          <span class="access-badge">all roles</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Query Parameters</div>
+          <table class="params-table">
+            <tr><th>param</th><th>type</th><th>example</th><th>note</th></tr>
+            <tr><td class="param-name">page</td><td>int</td><td>1</td><td class="param-opt">default: 1</td></tr>
+            <tr><td class="param-name">limit</td><td>int</td><td>10</td><td class="param-opt">max: 100</td></tr>
+            <tr><td class="param-name">type</td><td>string</td><td>income / expense</td><td class="param-opt">optional</td></tr>
+            <tr><td class="param-name">category</td><td>string</td><td>salary / food / housing</td><td class="param-opt">optional</td></tr>
+            <tr><td class="param-name">startDate</td><td>date</td><td>2024-01-01</td><td class="param-opt">YYYY-MM-DD</td></tr>
+            <tr><td class="param-name">endDate</td><td>date</td><td>2024-12-31</td><td class="param-opt">YYYY-MM-DD</td></tr>
+            <tr><td class="param-name">search</td><td>string</td><td>rent</td><td class="param-opt">searches notes</td></tr>
+          </table>
+          <div class="body-label">Example URLs</div>
+          <pre><span class="comment">// All income transactions</span>
+GET /api/transactions?type=income
+
+<span class="comment">// Expenses in a date range, page 2</span>
+GET /api/transactions?type=expense&startDate=2024-01-01&endDate=2024-06-30&page=2&limit=5
+
+<span class="comment">// Search by notes keyword</span>
+GET /api/transactions?search=rent</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/transactions/:id</span>
+          <span class="endpoint-desc">Fetch single transaction</span>
+          <span class="access-badge">all roles</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Example</div>
+          <pre>GET /api/transactions/<span class="str">550e8400-e29b-41d4-a716-446655440000</span></pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path">/api/transactions</span>
+          <span class="endpoint-desc">Create transaction</span>
+          <span class="access-badge">admin only</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Request Body</div>
+          <pre><button class="copy-btn" onclick="copyPre(event,this)">copy</button>{
+  <span class="key">"amount"</span>: <span class="num">85000</span>,
+  <span class="key">"type"</span>: <span class="str">"income"</span>,       <span class="comment">// income | expense</span>
+  <span class="key">"category"</span>: <span class="str">"salary"</span>,   <span class="comment">// see categories below</span>
+  <span class="key">"date"</span>: <span class="str">"2024-06-15"</span>,
+  <span class="key">"notes"</span>: <span class="str">"June salary"</span>  <span class="comment">// optional, max 500 chars</span>
+}</pre>
+          <div class="body-label">Valid Categories</div>
+          <pre><span class="comment">// Income</span>  <span class="str">salary · freelance · investment · rental · bonus · other_income</span>
+<span class="comment">// Expense</span> <span class="str">housing · food · transport · healthcare · education</span>
+<span class="comment">//         </span><span class="str">entertainment · utilities · shopping · insurance · other_expense</span></pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method PATCH">PATCH</span>
+          <span class="endpoint-path">/api/transactions/:id</span>
+          <span class="endpoint-desc">Update any field</span>
+          <span class="access-badge">admin only</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Request Body (all optional)</div>
+          <pre><button class="copy-btn" onclick="copyPre(event,this)">copy</button>{
+  <span class="key">"amount"</span>: <span class="num">90000</span>,
+  <span class="key">"notes"</span>: <span class="str">"Updated note"</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method DELETE">DELETE</span>
+          <span class="endpoint-path">/api/transactions/:id</span>
+          <span class="endpoint-desc">Soft delete (preserves audit trail)</span>
+          <span class="access-badge">admin only</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Note</div>
+          <pre><span class="comment">// Sets isDeleted = true. Record is hidden from all list/get endpoints.
+// Data is preserved in DB for audit purposes. No body required.</span></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── USERS ─────────────────────────────────────────────────── -->
+  <div class="api-section" style="animation-delay:0.85s">
+    <div class="api-section-header">
+      <span class="api-section-title">Users</span>
+      <span class="auth-badge">🔒 Admin only</span>
+    </div>
+    <div class="endpoint-list">
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/users</span>
+          <span class="endpoint-desc">List all users</span>
+          <span class="access-badge">admin only</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Query Parameters</div>
+          <table class="params-table">
+            <tr><th>param</th><th>type</th><th>example</th></tr>
+            <tr><td class="param-name">page</td><td>int</td><td>1</td></tr>
+            <tr><td class="param-name">limit</td><td>int</td><td>10</td></tr>
+            <tr><td class="param-name">role</td><td>string</td><td>admin / analyst / viewer</td></tr>
+            <tr><td class="param-name">status</td><td>string</td><td>active / inactive</td></tr>
+            <tr><td class="param-name">search</td><td>string</td><td>jane</td></tr>
+          </table>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method POST">POST</span>
+          <span class="endpoint-path">/api/users</span>
+          <span class="endpoint-desc">Create user with any role</span>
+          <span class="access-badge">admin only</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Request Body</div>
+          <pre><button class="copy-btn" onclick="copyPre(event,this)">copy</button>{
+  <span class="key">"name"</span>: <span class="str">"New Analyst"</span>,
+  <span class="key">"email"</span>: <span class="str">"analyst2@example.com"</span>,
+  <span class="key">"password"</span>: <span class="str">"secure123"</span>,
+  <span class="key">"role"</span>: <span class="str">"analyst"</span>  <span class="comment">// admin | analyst | viewer</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method PATCH">PATCH</span>
+          <span class="endpoint-path">/api/users/:id</span>
+          <span class="endpoint-desc">Update name, role, or status</span>
+          <span class="access-badge">admin only</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Request Body (all optional)</div>
+          <pre><button class="copy-btn" onclick="copyPre(event,this)">copy</button>{
+  <span class="key">"name"</span>: <span class="str">"Updated Name"</span>,
+  <span class="key">"role"</span>: <span class="str">"analyst"</span>,
+  <span class="key">"status"</span>: <span class="str">"inactive"</span>  <span class="comment">// active | inactive</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method DELETE">DELETE</span>
+          <span class="endpoint-path">/api/users/:id</span>
+          <span class="endpoint-desc">Deactivate user (soft)</span>
+          <span class="access-badge">admin only</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Note</div>
+          <pre><span class="comment">// Sets status = 'inactive'. User cannot log in after this.
+// Admins cannot deactivate their own account.</span></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── DASHBOARD ─────────────────────────────────────────────── -->
+  <div class="api-section" style="animation-delay:0.95s">
+    <div class="api-section-header">
+      <span class="api-section-title">Dashboard</span>
+      <span class="auth-badge">🔒 JWT required</span>
+    </div>
+    <div class="endpoint-list">
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/dashboard/summary</span>
+          <span class="endpoint-desc">Totals + balance</span>
+          <span class="access-badge">all roles</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Response</div>
+          <pre>{
+  <span class="key">"totalIncome"</span>: <span class="num">582000</span>,
+  <span class="key">"totalExpenses"</span>: <span class="num">214200</span>,
+  <span class="key">"netBalance"</span>: <span class="num">367800</span>,
+  <span class="key">"transactionCount"</span>: { <span class="key">"income"</span>: <span class="num">12</span>, <span class="key">"expense"</span>: <span class="num">24</span>, <span class="key">"total"</span>: <span class="num">36</span> }
+}</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/dashboard/category-breakdown</span>
+          <span class="endpoint-desc">Per-category totals</span>
+          <span class="access-badge">all roles</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Query Params</div>
+          <pre>startDate=2024-01-01&endDate=2024-12-31  <span class="comment">// both optional</span></pre>
+          <div class="body-label">Response</div>
+          <pre>{
+  <span class="key">"income"</span>: [{ <span class="key">"category"</span>: <span class="str">"salary"</span>, <span class="key">"total"</span>: <span class="num">510000</span>, <span class="key">"count"</span>: <span class="num">6</span> }],
+  <span class="key">"expense"</span>: [{ <span class="key">"category"</span>: <span class="str">"housing"</span>, <span class="key">"total"</span>: <span class="num">132000</span>, <span class="key">"count"</span>: <span class="num">6</span> }]
+}</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/dashboard/recent</span>
+          <span class="endpoint-desc">Latest N transactions</span>
+          <span class="access-badge">all roles</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Query Params</div>
+          <pre>limit=10  <span class="comment">// default 10, max 50</span></pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/dashboard/trends</span>
+          <span class="endpoint-desc">Monthly / weekly time-series</span>
+          <span class="access-badge">admin + analyst</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Query Params</div>
+          <pre>period=monthly  <span class="comment">// monthly | weekly</span>
+months=6        <span class="comment">// how many periods back</span></pre>
+          <div class="body-label">Response</div>
+          <pre>[
+  { <span class="key">"period"</span>: <span class="str">"2024-01"</span>, <span class="key">"income"</span>: <span class="num">97000</span>, <span class="key">"expense"</span>: <span class="num">35700</span>, <span class="key">"net"</span>: <span class="num">61300</span>, <span class="key">"count"</span>: <span class="num">6</span> },
+  { <span class="key">"period"</span>: <span class="str">"2024-02"</span>, <span class="key">"income"</span>: <span class="num">97000</span>, <span class="key">"expense"</span>: <span class="num">35700</span>, <span class="key">"net"</span>: <span class="num">61300</span>, <span class="key">"count"</span>: <span class="num">6</span> }
+]</pre>
+        </div>
+      </div>
+
+      <div class="endpoint" onclick="toggle(this)">
+        <div class="endpoint-header">
+          <span class="method GET">GET</span>
+          <span class="endpoint-path">/api/dashboard/insights</span>
+          <span class="endpoint-desc">Savings rate analysis</span>
+          <span class="access-badge">admin + analyst</span>
+        </div>
+        <div class="endpoint-body">
+          <div class="body-label">Response</div>
+          <pre>{
+  <span class="key">"currentMonth"</span>: { <span class="key">"income"</span>: <span class="num">97000</span>, <span class="key">"expense"</span>: <span class="num">35700</span>, <span class="key">"net"</span>: <span class="num">61300</span>, <span class="key">"savingsRate"</span>: <span class="num">63.20</span> },
+  <span class="key">"rollingsixMonths"</span>: { <span class="key">"income"</span>: <span class="num">582000</span>, <span class="key">"expense"</span>: <span class="num">214200</span>, <span class="key">"net"</span>: <span class="num">367800</span>, <span class="key">"savingsRate"</span>: <span class="num">63.20</span> }
+}</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Footer ────────────────────────────────────────────────── -->
+  <footer>
+    <span>Zorvyn Finance API · Built with Express + Sequelize + SQLite</span>
+    <span>All responses → <code style="color:var(--accent2)">{ success, message, data, meta }</code></span>
+  </footer>
+
+</div>
+
+<script>
+  function toggle(el) {
+    // Don't toggle when clicking copy buttons
+    if (event.target.classList.contains('copy-btn')) return;
+    el.classList.toggle('open');
+  }
+
+  function copyBase() {
+    navigator.clipboard.writeText('http://localhost:3000/api');
+  }
+
+  function copyPre(e, btn) {
+    e.stopPropagation();
+    const pre = btn.parentElement;
+    const text = pre.innerText.replace('copy', '').trim();
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'copied!';
+      btn.style.color = 'var(--accent)';
+      setTimeout(() => { btn.textContent = 'copy'; btn.style.color = ''; }, 1500);
+    });
+  }
+</script>
+</body>
+</html>
